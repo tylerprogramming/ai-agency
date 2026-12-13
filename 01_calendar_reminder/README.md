@@ -7,19 +7,26 @@ An AI-powered Google Calendar management application with a React frontend and F
 ### Prerequisites
 - [Docker Desktop](https://docker.com/products/docker-desktop) installed and running
 
-### Setup (3 Easy Steps)
+### Setup (4 Steps)
 
-1. **Add your API keys**:
-   - Open `env.example` file
-   - Replace `your_openai_api_key_here` with your actual [OpenAI API key](https://platform.openai.com/api-keys)
-   - Add Google Credentials (details below)
-   - (Optional) Add your Telegram bot token for reminders
+1. **Create your `.env` file** (from this folder):
+   ```bash
+   cp env.example .env
+   ```
+   `docker-compose.yml` loads `.env` with `env_file`, and Compose stops with an error if that file is missing. The file only needs `MODEL` (the model CrewAI uses); keep `gpt-5.4-mini` unless you want another one.
 
-2. **Run the startup script**:
-   - docker compose up -d
+2. **Add Google credentials**: save your OAuth client file as `calendar_credentials/client_secrets.json` (details below).
 
-3. **Open your browser**:
-   - Go to [http://localhost:3000](http://localhost:3000)
+3. **Start the app**:
+   ```bash
+   docker compose up -d
+   ```
+
+4. **Open your browser** at [http://localhost:3000](http://localhost:3000), then open **Settings** and enter:
+   - your [OpenAI API key](https://platform.openai.com/api-keys) (needed for the chatbot and quick-add)
+   - (Optional) a Telegram Bot Token and your Telegram User ID for reminders
+
+   The app keeps these in your browser's local storage and sends them with each request. The backend does not read them from `.env`.
 
 ### Docker Commands
 
@@ -133,9 +140,10 @@ If you prefer not to use Docker:
 
 ## 🔑 Required API Keys
 
-- **OpenAI API Key**: For AI features and chatbot
-- **Serper API Key**: For web search in chatbot
-- **Telegram Bot Token**: (Optional) For reminder notifications
+Enter these in the app's **Settings** panel, not in `.env`:
+
+- **OpenAI API Key**: for the chatbot and natural-language event creation
+- **Telegram Bot Token** and **Telegram User ID**: (Optional) for reminder notifications. Get the bot token from @BotFather.
 
 ## 🆘 Troubleshooting
 
@@ -145,7 +153,7 @@ If you prefer not to use Docker:
 - Check logs with `docker compose logs -f`
 
 ### API Key Issues
-- Verify your keys are correctly added to the `.env` file
+- "OpenAI API key is not set": add the key in **Settings** (it is stored per browser, so a new browser or cleared site data needs it again)
 - Make sure there are no extra spaces or quotes around the keys
 - Check the API key is active and has sufficient credits
 

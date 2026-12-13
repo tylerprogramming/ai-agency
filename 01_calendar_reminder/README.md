@@ -121,13 +121,21 @@ Your `calendar_credentials/client_secrets.json` should look something like this:
 
 ## 🛠️ Manual Setup (Alternative)
 
-If you prefer not to use Docker:
+If you prefer not to use Docker, you need Python 3.11-3.13 (CrewAI 1.15 does not support 3.14) and Node.js 18+. Do steps 1 and 2 of the Docker setup first, then:
 
-1. **Install dependencies**: Python 3.11+ and Node.js 18+
-2. **Add API keys**: Edit `env.example` with your keys
-3. **Run startup script**:
-   - **Mac/Linux**: `./start.sh`
-   - **Windows**: Double-click `start.bat`
+1. **Backend** (from this folder, port 8000, the same command the Docker image runs):
+   ```bash
+   pip install -r requirements.txt
+   uvicorn backend.main:app --host 0.0.0.0 --port 8000
+   ```
+2. **Frontend** (second terminal, port 3000):
+   ```bash
+   cd _frontend
+   npm install
+   npm run dev
+   ```
+   `_frontend/vite.config.ts` proxies `/auth`, `/api` and `/calendar` to `http://backend:8000`, the Docker service name. Outside Docker, change those three targets to `http://localhost:8000`, or Google sign-in fails.
+3. Open [http://localhost:3000](http://localhost:3000) and enter your keys in **Settings**.
 
 ## 📋 Features
 
@@ -164,4 +172,4 @@ Enter these in the app's **Settings** panel, not in `.env`:
 
 For issues or questions, check the logs first:
 - Docker: `docker compose logs -f`
-- Manual setup: Check `backend.log` and `frontend.log` 
+- Manual setup: check the output in the backend and frontend terminals

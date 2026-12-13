@@ -166,7 +166,7 @@ Enter these in the app's **Settings** panel, not in `.env`:
 - Check the API key is active and has sufficient credits
 
 ### Port Conflicts
-- If ports 8000 or 5173 are in use, stop other services or modify the ports in `docker-compose.yml`
+- If ports 8000 or 3000 are in use, stop other services or modify the ports in `docker-compose.yml` (and `server.port` in `_frontend/vite.config.ts` for the frontend)
 
 ## 📞 Support
 

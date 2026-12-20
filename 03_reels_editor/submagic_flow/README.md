@@ -1,56 +1,51 @@
-# {{crew_name}} Crew
+# Submagic Flow
 
-Welcome to the {{crew_name}} Crew project, powered by [crewAI](https://crewai.com). This template is designed to help you set up a multi-agent AI system with ease, leveraging the powerful and flexible framework provided by crewAI. Our goal is to enable your agents to collaborate effectively on complex tasks, maximizing their collective intelligence and capabilities.
+A [crewAI](https://crewai.com) Flow that sends one video through [Submagic](https://submagic.co) for captions and B-roll, waits for it to finish, downloads the result and files the original away. It makes no LLM calls; every step is a plain HTTP call to the Submagic API (`src/submagic_flow/submagic_project.py`).
 
-## Installation
+## How it works
 
-Ensure you have Python >=3.10 <3.14 installed on your system. This project uses [UV](https://docs.astral.sh/uv/) for dependency management and package handling, offering a seamless setup and execution experience.
+`src/submagic_flow/main.py` defines `SubmagicFlow`. `kickoff(file_name)` starts it with the name of a file in the upload folder:
 
-First, if you haven't already, install uv:
+1. `upload_video_to_submagic` prints the file and folder.
+2. `create_project` uploads the file with `upload_project()` (`POST /v1/projects/upload`, template "Ella", magic B-rolls at 50%) and stores the project id.
+3. `wait_for_project_to_finish` polls `GET /v1/projects/{id}` every 30 seconds until the status is `completed` with a `downloadUrl`, and raises on `failed`.
+4. `download_video` saves the finished video under the same file name in the download folder.
+5. `move_video_to_processed_folder` moves the original from the upload folder to the processed folder.
 
-```bash
-pip install uv
-```
+The three folders are defaults on `SubmagicState` in `main.py`:
 
-Next, navigate to your project directory and install the dependencies:
+- `folder_to_upload_path`: `/Users/tylerreed/files_to_submagic`
+- `folder_from_submagic_path`: `/Users/tylerreed/files_from_submagic`
+- `folder_processed_submagic_path`: `/Users/tylerreed/files_processed`
 
-(Optional) Lock the dependencies and install them by using the CLI command:
-```bash
-crewai install
-```
+Change them to folders on your machine. The processed folder is created if missing; the download folder is not, so create it first or the download step prints an error and the original is still moved.
 
-### Customizing
+`crews/poem_crew/` and `tools/custom_tool.py` are leftovers from the crewAI template; the flow does not use them.
 
-**Add your `OPENAI_API_KEY` into the `.env` file**
+## Setup
 
-- Modify `src/submagic_flow/config/agents.yaml` to define your agents
-- Modify `src/submagic_flow/config/tasks.yaml` to define your tasks
-- Modify `src/submagic_flow/crew.py` to add your own logic, tools and specific args
-- Modify `src/submagic_flow/main.py` to add custom inputs for your agents and tasks
-
-## Running the Project
-
-To kickstart your flow and begin execution, run this from the root folder of your project:
+Everything runs from the parent `03_reels_editor` folder, with its `requirements.txt` (Python 3.10 to 3.13). From the repo root:
 
 ```bash
-crewai run
+cd 03_reels_editor
+pip install -r requirements.txt
+echo "SUBMAGIC_API_KEY=your_api_key_here" >> .env
 ```
 
-This command initializes the submagic_flow Flow as defined in your configuration.
+`submagic_project.py` calls `load_dotenv()`, which finds that `.env` by walking up from its own folder. No OpenAI key is needed.
 
-This example, unmodified, will run the create a `report.md` file with the output of a research on LLMs in the root folder.
+## Run
 
-## Understanding Your Crew
+Normally the file monitor starts the flow: `python start_monitor.py` watches the upload folder and calls `kickoff(<file name>)` for each new `.mp4` or `.mov`. See [MONITOR_README.md](../MONITOR_README.md).
 
-The submagic_flow Crew is composed of multiple AI agents, each with unique roles, goals, and tools. These agents collaborate on a series of tasks, defined in `config/tasks.yaml`, leveraging their collective skills to achieve complex objectives. The `config/agents.yaml` file outlines the capabilities and configurations of each agent in your crew.
+To process one file that is already in the upload folder, from `03_reels_editor`:
 
-## Support
+```bash
+python -c "from submagic_flow.src.submagic_flow.main import kickoff; kickoff('my_video.mp4')"
+```
 
-For support, questions, or feedback regarding the {{crew_name}} Crew or crewAI.
+That is the same import `file_monitor.py` uses. The usual crewAI commands do not work here:
 
-- Visit our [documentation](https://docs.crewai.com)
-- Reach out to us through our [GitHub repository](https://github.com/joaomdmoura/crewai)
-- [Join our Discord](https://discord.com/invite/X4JWnZnxPb)
-- [Chat with our docs](https://chatg.pt/DWjSBZn)
-
-Let's create wonders together with the power and simplicity of crewAI.
+- `crewai run` (and `uv run kickoff`) calls `kickoff()` with no arguments, and `kickoff(file_name)` has no default, so it stops with `TypeError: kickoff() missing 1 required positional argument: 'file_name'`.
+- `python src/submagic_flow/main.py` fails on `from .submagic_project import ...` with `ImportError: attempted relative import with no known parent package`.
+- `pyproject.toml` also declares a `plot` script, but `main.py` defines no `plot()`.
